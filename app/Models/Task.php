@@ -20,6 +20,11 @@ class Task extends Model
         'priority' => 'string',
     ];
 
+    protected $attributes = [
+        'status' => 'pending',
+        'priority' => 'medium',
+    ];
+
     public function user() {
         return $this->belongsTo(User::class);
     }
