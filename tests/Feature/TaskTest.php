@@ -36,5 +36,26 @@ class TaskTest extends TestCase
         $response->assertStatus(200);
         $response->assertJsonCount(1);
     }
+
+    public function test_user_can_update_task() {
+        $user = User::factory()->create();
+        $task = $user->tasks()->create(['title' => 'Old title']);
+
+        $response = $this->actingAs($user)->
+            putJson('/api/tasks/' . $task->id, [
+                'title' => 'Updated title',
+            ]);
+
+        $response->assertStatus(200);
+        $this->assertDatabaseHas('tasks', ['id' => $task->id, 'title' => 'Updated title']);
+    }
+
+    public function test_user_can_delete_task() {
+        $user = User::factory()->create();
+        $task = $user->tasks()->create(['title' => 'Test task']);
+        $response = $this->actingAs($user)->deleteJson('/api/tasks/' . $task->id);
+        $response->assertStatus(204);
+        $this->assertDatabaseMissing('tasks', ['id' => $task->id]);
+    }
 }
 
