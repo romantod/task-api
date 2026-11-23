@@ -4,10 +4,13 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\TaskResource;
+use App\Models\Task;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
 
 class TaskController extends Controller
 {
+    use AuthorizesRequests;
     /**
      * Display a listing of the resource.
      */
@@ -38,7 +41,8 @@ class TaskController extends Controller
      */
     public function show(string $id)
     {
-        $task = auth()->user()->tasks()->findOrFail($id);
+        $task = Task::findOrFail($id);
+        $this->authorize('view', $task);
         return new TaskResource($task);
 
     }
@@ -48,7 +52,8 @@ class TaskController extends Controller
      */
     public function update(Request $request, string $id)
     {
-        $task = auth()->user()->tasks()->findOrFail($id);
+        $task = Task::findOrFail($id);
+        $this->authorize('update', $task);
         
         $validated = $request->validate([
             'title' => 'required|string|max:255',
@@ -56,7 +61,7 @@ class TaskController extends Controller
             'status' => 'in:pending,in_progress,completed',
             'priority' => 'in:low,medium,high',
         ]);
-
+        
         $task->update($validated);
         return new TaskResource($task);
     }
@@ -66,7 +71,8 @@ class TaskController extends Controller
      */
     public function destroy(string $id)
     {
-        $task = auth()->user()->tasks()->findOrFail($id);
+        $task = Task::findOrFail($id);
+        $this->authorize('delete', $task);
         $task->delete();
         return response()->json(null, 204);
     }
