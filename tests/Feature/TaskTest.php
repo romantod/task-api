@@ -57,5 +57,34 @@ class TaskTest extends TestCase
         $response->assertStatus(204);
         $this->assertDatabaseMissing('tasks', ['id' => $task->id]);
     }
+
+    public function test_task_resource_returns_correct_structure()
+{
+    $user = User::factory()->create(['name' => 'John Doe']);
+    $task = $user->tasks()->create(['title' => 'Test Task']);
+
+    $response = $this->actingAs($user)
+        ->getJson('/api/tasks/' . $task->id);
+
+    $response->assertStatus(200);
+    $response->assertJsonStructure([
+        'data' => [
+            'id',
+            'title',
+            'description',
+            'status',
+            'priority',
+            'author',
+            'created',
+        ]
+    ]);
+    $response->assertJson([
+        'data' => [
+            'title' => 'Test Task',
+            'author' => 'John Doe',
+        ]
+    ]);
+}
+
 }
 

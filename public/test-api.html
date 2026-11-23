@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task API Test</title>
+    <style>
+        body { font-family: Arial; max-width: 800px; margin: 50px auto; padding: 20px; }
+        button { padding: 10px 20px; margin: 5px; cursor: pointer; background: #4CAF50; color: white; border: none; border-radius: 4px; }
+        input, textarea { width: 100%; padding: 10px; margin: 5px 0; box-sizing: border-box; }
+        pre { background: #f4f4f4; padding: 15px; border-radius: 4px; overflow-x: auto; }
+        .section { margin: 20px 0; padding: 20px; border: 1px solid #ddd; border-radius: 4px; }
+        h2 { color: #333; }
+        .error { color: red; }
+        .success { color: green; }
+    </style>
+</head>
+<body>
+    <h1>Task API Tester</h1>
+
+    <div class="section">
+        <h2>1. Регистрация</h2>
+        <input type="text" id="regName" placeholder="Имя" value="Test User">
+        <input type="email" id="regEmail" placeholder="Email" value="test@test.com">
+        <input type="password" id="regPassword" placeholder="Пароль" value="12345678">
+        <button onclick="register()">Зарегистрироваться</button>
+    </div>
+
+    <div class="section">
+        <h2>2. Логин</h2>
+        <input type="email" id="loginEmail" placeholder="Email" value="test@test.com">
+        <input type="password" id="loginPassword" placeholder="Пароль" value="12345678">
+        <button onclick="login()">Войти</button>
+    </div>
+
+    <div class="section">
+        <h2>3. Создать задачу</h2>
+        <input type="text" id="taskTitle" placeholder="Название задачи">
+        <textarea id="taskDescription" placeholder="Описание" rows="3"></textarea>
+        <select id="taskPriority">
+            <option value="low">Низкий</option>
+            <option value="medium" selected>Средний</option>
+            <option value="high">Высокий</option>
+        </select>
+        <button onclick="createTask()">Создать</button>
+    </div>
+
+    <div class="section">
+        <h2>4. Мои задачи</h2>
+        <button onclick="getTasks()">Загрузить задачи</button>
+        <div id="tasksList"></div>
+    </div>
+
+    <div class="section">
+        <h2>Результат:</h2>
+        <pre id="result"></pre>
+    </div>
+
+    <script>
+        let token = localStorage.getItem('token') || '';
+        const API_URL = 'http://127.0.0.1:8000/api';
+
+        if (token) {
+            document.getElementById('result').textContent = 'Токен найден: ' + token.substring(0, 20) + '...';
+        }
+
+        async function register() {
+            const name = document.getElementById('regName').value;
+            const email = document.getElementById('regEmail').value;
+            const password = document.getElementById('regPassword').value;
+
+            try {
+                const response = await fetch(`${API_URL}/register`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        name,
+                        email,
+                        password,
+                        password_confirmation: password
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    token = data.token;
+                    localStorage.setItem('token', token);
+                    document.getElementById('result').textContent = 'Успешная регистрация!\n\n' + JSON.stringify(data, null, 2);
+                    document.getElementById('loginEmail').value = email;
+                } else {
+                    document.getElementById('result').textContent = 'Ошибка:\n' + JSON.stringify(data, null, 2);
+                }
+            } catch (error) {
+                document.getElementById('result').textContent = 'Ошибка: ' + error.message;
+            }
+        }
+
+        async function login() {
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+
+            try {
+                const response = await fetch(`${API_URL}/login`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({email, password})
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    token = data.token;
+                    localStorage.setItem('token', token);
+                    document.getElementById('result').textContent = 'Успешный вход!\n\n' + JSON.stringify(data, null, 2);
+                } else {
+                    document.getElementById('result').textContent = 'Ошибка:\n' + JSON.stringify(data, null, 2);
+                }
+            } catch (error) {
+                document.getElementById('result').textContent = 'Ошибка: ' + error.message;
+            }
+        }
+
+        async function createTask() {
+            if (!token) {
+                alert('Сначала войдите!');
+                return;
+            }
+
+            const title = document.getElementById('taskTitle').value;
+            const description = document.getElementById('taskDescription').value;
+            const priority = document.getElementById('taskPriority').value;
+
+            try {
+                const response = await fetch(`${API_URL}/tasks`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + token
+                    },
+                    body: JSON.stringify({title, description, priority})
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    document.getElementById('result').textContent = 'Задача создана!\n\n' + JSON.stringify(data, null, 2);
+                    document.getElementById('taskTitle').value = '';
+                    document.getElementById('taskDescription').value = '';
+                    getTasks();
+                } else {
+                    document.getElementById('result').textContent = 'Ошибка:\n' + JSON.stringify(data, null, 2);
+                }
+            } catch (error) {
+                document.getElementById('result').textContent = 'Ошибка: ' + error.message;
+            }
+        }
+
+        async function getTasks() {
+            if (!token) {
+                alert('Сначала войдите!');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/tasks`, {
+                    headers: {'Authorization': 'Bearer ' + token}
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    document.getElementById('result').textContent = JSON.stringify(data, null, 2);
+
+                    let html = '<ul>';
+                    data.forEach(task => {
+                        html += `<li>
+                            <strong>${task.title}</strong>
+                            [${task.priority}]
+                            [${task.status}]
+                            <button onclick="deleteTask(${task.id})">Удалить</button>
+                        </li>`;
+                    });
+                    html += '</ul>';
+                    document.getElementById('tasksList').innerHTML = html;
+                } else {
+                    document.getElementById('result').textContent = 'Ошибка:\n' + JSON.stringify(data, null, 2);
+                }
+            } catch (error) {
+                document.getElementById('result').textContent = 'Ошибка: ' + error.message;
+            }
+        }
+
+        async function deleteTask(id) {
+            if (!confirm('Удалить задачу?')) return;
+
+            try {
+                const response = await fetch(`${API_URL}/tasks/${id}`, {
+                    method: 'DELETE',
+                    headers: {'Authorization': 'Bearer ' + token}
+                });
+
+                if (response.ok) {
+                    document.getElementById('result').textContent = 'Задача удалена!';
+                    getTasks();
+                } else {
+                    const data = await response.json();
+                    document.getElementById('result').textContent = 'Ошибка:\n' + JSON.stringify(data, null, 2);
+                }
+            } catch (error) {
+                document.getElementById('result').textContent = 'Ошибка: ' + error.message;
+            }
+        }
+    </script>
+</body>
+</html>

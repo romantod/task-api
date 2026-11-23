@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\TaskResource;
 use Illuminate\Http\Request;
 
 class TaskController extends Controller
@@ -13,7 +14,7 @@ class TaskController extends Controller
     public function index()
     {
         $tasks = auth()->user()->tasks()->with('user')->get();
-        return response()->json($tasks);
+        return TaskResource::collection($tasks);
     }
 
     /**
@@ -29,7 +30,7 @@ class TaskController extends Controller
         ]);
 
         $task = auth()->user()->tasks()->create($validated);
-        return response()->json($task, 201);
+        return (new TaskResource($task))->response()->setStatusCode(201);
     }
 
     /**
@@ -38,7 +39,7 @@ class TaskController extends Controller
     public function show(string $id)
     {
         $task = auth()->user()->tasks()->findOrFail($id);
-        return response()->json($task);
+        return new TaskResource($task);
 
     }
 
@@ -57,7 +58,7 @@ class TaskController extends Controller
         ]);
 
         $task->update($validated);
-        return response()->json($task);
+        return new TaskResource($task);
     }
 
     /**
