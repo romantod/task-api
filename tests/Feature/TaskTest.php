@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Tag;
 use App\Models\Task;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -94,7 +95,6 @@ class TaskTest extends TestCase
 
         $response = $this->actingAs($user2)->deleteJson('/api/tasks/' . $task->id);
         $response->assertStatus(403);
-    }
-
+    }   
 }
 
